@@ -131,7 +131,7 @@
   <header class="topbar-bar sticky top-0 z-30 px-4 py-3.5">
     <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
       <a href="#top" class="flex items-center gap-2 text-white font-extrabold tracking-tight text-lg italic">
-        <span id="headerBrandText">BarberPro</span>
+        <span id="headerBrandText">BARBER PRO</span>
       </a>
       <button
         type="button"
@@ -167,7 +167,7 @@
             Carregando...
           </h1>
           <p id="shopAddress" class="text-xs sm:text-sm text-zinc-400 leading-snug">
-            Endereço da barbearia
+            Gestão em Tempo Real • Selecione um módulo para começar
           </p>
           <div class="flex items-center gap-1.5 text-sm font-bold text-white pt-0.5">
             <span class="text-amber-400">★</span>
@@ -341,7 +341,7 @@
       </div>
     </section>
 
-    <!-- Ver Meus Agendamentos (com Excluir/Cancelar do Firebase) -->
+    <!-- Ver Meus Agendamentos -->
     <section id="lookupCard" class="hidden card-surface p-4 sm:p-5 space-y-3 fade-in">
       <div class="flex items-center justify-between">
         <div>
@@ -448,32 +448,45 @@
 
     const DEFAULT_STATE = {
       settings: {
-        shopName: 'BarberPro',
-        address: 'Endereço da barbearia',
-        whatsapp: '',
-        about: 'Contamos com um ambiente agradável e acolhedor, com produtos de alta qualidade e profissionais capacitados.',
-        logoUrl: '',
+        shopName: 'BARBER PRO',
+        shopSlogan: 'Gestão em Tempo Real • Selecione um módulo para começar',
+        shopWhatsApp: '5519999999999',
+        shopInstagram: '@barberpro',
+        shopAddress: '',
+        shopPix: '',
+        logoDataUrl: '',
+        coverDataUrl: '',
+        accentColor: '#00FF9C',
         openTime: '09:00',
         closeTime: '20:00',
-        slotIntervalMinutes: 30,
-        openDays: [1, 2, 3, 4, 5, 6],
-        weeklySchedule: {
-          1: '09:00 - 20:00',
-          2: '09:00 - 20:00',
-          3: '09:00 - 20:00',
-          4: '09:00 - 20:00',
-          5: '09:00 - 20:00',
-          6: '09:00 - 18:00',
-          0: 'Fechado'
-        }
+        slotInterval: 30,
+        lunchEnabled: true,
+        lunchStart: '12:00',
+        lunchEnd: '13:00',
+        activeDays: [1, 2, 3, 4, 5, 6],
+        defaultCommission: 50,
+        debitFee: 1.5,
+        creditFee: 3.5,
+        paymentMethods: ['Pix', 'Dinheiro', 'Cartão de Débito', 'Cartão de Crédito'],
+        adminPin: '',
+        soundEnabled: true,
+        tplConfirm: 'Confirmar agendamento em *{barbearia}*:\n✂️ {servico}\n💈 {barbeiro}\n📅 {data} às {hora}\n💰 {valor}\n👤 {cliente}',
+        tplReminder: 'Olá *{cliente}*! Seu horário é hoje às *{hora}* com *{barbeiro}* na *{barbearia}*.',
+        tplReceipt: 'Obrigado, *{cliente}*!\n\n*{barbearia}*\nItens: {itens}\nPagamento: {pagamento}\nTotal: *{valor}*'
       },
-      barbers: [
-        { id: 'barber-1', name: 'Profissional Principal', role: 'Barbeiro', active: true }
-      ],
       services: [
-        { id: 'srv-1', name: 'Corte Masculino', price: 35, duration: 30, active: true },
-        { id: 'srv-2', name: 'Barba', price: 25, duration: 30, active: true }
+        { id: 'srv-1', name: 'Corte Degradê / Social', price: 40, duration: 30, active: true },
+        { id: 'srv-2', name: 'Barba Completa', price: 30, duration: 30, active: true },
+        { id: 'srv-3', name: 'Combo Corte + Barba', price: 65, duration: 60, active: true },
+        { id: 'srv-4', name: 'Sobrancelha', price: 15, duration: 15, active: true }
       ],
+      monthlyPlans: [],
+      barbers: [
+        { id: 'brb-1', name: 'Gabriel', specialty: 'Degradê & Barba', commission: 50, active: true },
+        { id: 'brb-2', name: 'Lucas', specialty: 'Corte Clássico', commission: 50, active: true }
+      ],
+      serviceCommissions: {},
+      products: [],
       reviews: [
         {
           id: 'rev-1',
@@ -484,13 +497,10 @@
           avatarUrl: ''
         }
       ],
-      appointments: [],
       clients: [],
-      monthlyPlans: [],
-      products: [],
+      appointments: [],
       comandas: [],
-      sales: [],
-      serviceCommissions: {}
+      sales: []
     };
 
     let appState = structuredClone(DEFAULT_STATE);
@@ -506,6 +516,7 @@
       for (const v of values) {
         if (typeof v === 'string' && v.trim() !== '') return v.trim();
         if (typeof v === 'number' && !Number.isNaN(v)) return v;
+        if (typeof v === 'boolean') return v;
         if (Array.isArray(v) && v.length > 0) return v;
         if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0) return v;
       }
@@ -521,82 +532,66 @@
         s.barbershopName,
         s.nomeBarbearia,
         s.nome,
-        s.titulo,
-        s.brandName,
-        stateObj && stateObj.shopName,
-        stateObj && stateObj.nomeBarbearia,
         rootSettings.shopName,
-        rootSettings.nome,
         rootDoc && rootDoc.shopName,
-        rootDoc && rootDoc.nome,
         DEFAULT_STATE.settings.shopName
       );
 
-      const logoUrl = pickFirst(
+      const logoDataUrl = pickFirst(
+        s.logoDataUrl,
         s.logoUrl,
         s.logo,
-        s.avatarUrl,
-        s.logoBase64,
-        s.imagemLogo,
-        s.fotoPerfil,
-        stateObj && stateObj.logoUrl,
-        stateObj && stateObj.logo,
-        rootSettings.logoUrl,
-        rootSettings.logo,
+        s.coverDataUrl,
+        stateObj && stateObj.logoDataUrl,
+        rootSettings.logoDataUrl,
         ''
       );
 
-      const address = pickFirst(
+      const shopAddress = pickFirst(
+        s.shopAddress,
         s.address,
-        s.endereco,
-        s.location,
-        s.subtitle,
-        stateObj && stateObj.address,
-        stateObj && stateObj.endereco,
-        DEFAULT_STATE.settings.address
+        s.shopSlogan,
+        s.shopInstagram,
+        DEFAULT_STATE.settings.shopSlogan
       );
 
       const about = pickFirst(
         s.about,
-        s.sobre,
-        s.description,
-        s.descricao,
-        stateObj && stateObj.about,
-        DEFAULT_STATE.settings.about
+        s.shopSlogan,
+        DEFAULT_STATE.settings.shopSlogan
       );
 
-      const whatsapp = pickFirst(
+      const shopWhatsApp = pickFirst(
+        s.shopWhatsApp,
         s.whatsapp,
         s.telefone,
-        s.phone,
-        s.celular,
-        stateObj && stateObj.whatsapp,
-        stateObj && stateObj.telefone,
-        ''
+        DEFAULT_STATE.settings.shopWhatsApp
       );
 
-      const openTime = pickFirst(s.openTime, s.abertura, DEFAULT_STATE.settings.openTime);
-      const closeTime = pickFirst(s.closeTime, s.fechamento, DEFAULT_STATE.settings.closeTime);
-
-      const weeklySchedule = pickFirst(
-        s.weeklySchedule,
-        s.horariosSemana,
-        s.schedule,
-        DEFAULT_STATE.settings.weeklySchedule
-      );
+      const openTime = pickFirst(s.openTime, DEFAULT_STATE.settings.openTime);
+      const closeTime = pickFirst(s.closeTime, DEFAULT_STATE.settings.closeTime);
+      const slotInterval = pickFirst(s.slotInterval, s.slotIntervalMinutes, DEFAULT_STATE.settings.slotInterval);
+      const activeDays = pickFirst(s.activeDays, s.openDays, DEFAULT_STATE.settings.activeDays);
+      const lunchEnabled = typeof s.lunchEnabled === 'boolean' ? s.lunchEnabled : DEFAULT_STATE.settings.lunchEnabled;
+      const lunchStart = pickFirst(s.lunchStart, DEFAULT_STATE.settings.lunchStart);
+      const lunchEnd = pickFirst(s.lunchEnd, DEFAULT_STATE.settings.lunchEnd);
 
       return {
         ...DEFAULT_STATE.settings,
         ...rootSettings,
         ...s,
         shopName,
-        logoUrl,
-        address,
+        logoDataUrl,
+        shopAddress,
         about,
-        whatsapp,
+        shopWhatsApp,
         openTime,
         closeTime,
-        weeklySchedule
+        slotInterval,
+        activeDays,
+        lunchEnabled,
+        lunchStart,
+        lunchEnd
       };
     }
 
@@ -657,8 +652,8 @@
       const settings = appState.settings || {};
       const now = new Date();
       const day = now.getDay();
-      const openDays = Array.isArray(settings.openDays) ? settings.openDays : [1, 2, 3, 4, 5, 6];
-      if (!openDays.includes(day)) return false;
+      const activeDays = Array.isArray(settings.activeDays) ? settings.activeDays : [1, 2, 3, 4, 5, 6];
+      if (!activeDays.includes(day)) return false;
 
       const [oh, om] = (settings.openTime || '09:00').split(':').map(Number);
       const [ch, cm] = (settings.closeTime || '20:00').split(':').map(Number);
@@ -668,15 +663,15 @@
 
     function renderHeaderAndStorefront() {
       const s = appState.settings || {};
-      const shopName = s.shopName || 'BarberPro';
+      const shopName = s.shopName || 'BARBER PRO';
 
       document.title = `${shopName} — Agendamento Online`;
       document.getElementById('headerBrandText').textContent = shopName;
       document.getElementById('shopTitle').textContent = shopName;
-      document.getElementById('shopAddress').textContent = s.address || s.subtitle || 'Atendimento com hora marcada';
-      document.getElementById('shopAboutText').textContent = s.about || DEFAULT_STATE.settings.about;
+      document.getElementById('shopAddress').textContent = s.shopAddress || s.shopSlogan || 'Atendimento com hora marcada';
+      document.getElementById('shopAboutText').textContent = s.about || s.shopSlogan || DEFAULT_STATE.settings.shopSlogan;
 
-      const phoneFormatted = s.whatsapp ? formatPhoneMask(s.whatsapp) : '';
+      const phoneFormatted = s.shopWhatsApp ? formatPhoneMask(s.shopWhatsApp) : '';
       document.getElementById('shopPhoneText').textContent = phoneFormatted ? `☎ ${phoneFormatted}` : '';
 
       const isOpen = isShopOpenNow();
@@ -686,8 +681,8 @@
         : `<span class="w-2 h-2 rounded-sm bg-zinc-500 inline-block"></span> Fechado no momento`;
 
       const logoBox = document.getElementById('shopLogoBox');
-      if (s.logoUrl) {
-        logoBox.innerHTML = `<img src="${s.logoUrl}" alt="${shopName}" class="w-full h-full object-cover" />`;
+      if (s.logoDataUrl) {
+        logoBox.innerHTML = `<img src="${s.logoDataUrl}" alt="${shopName}" class="w-full h-full object-cover" />`;
       } else {
         const initials = shopName.split(' ').filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || 'BP';
         logoBox.textContent = initials;
@@ -769,7 +764,7 @@
             class="service-tile ${active ? 'selected' : ''} text-left p-3 cursor-pointer"
           >
             <div class="text-xs font-bold text-white">${b.name}</div>
-            <div class="text-[11px] text-zinc-400">${b.role || 'Profissional'}</div>
+            <div class="text-[11px] text-zinc-400">${b.specialty || b.role || 'Profissional'}</div>
           </button>
         `;
       }).join('');
@@ -778,24 +773,21 @@
     function renderWeeklyHours() {
       const s = appState.settings || {};
       const defaultHours = `${s.openTime || '09:00'} - ${s.closeTime || '20:00'}`;
-      const schedule = s.weeklySchedule || {};
+      const activeDays = Array.isArray(s.activeDays) ? s.activeDays : [1, 2, 3, 4, 5, 6];
 
       const daysOrder = [
-        { idx: 1, label: 'Segunda Feira', fallback: defaultHours },
-        { idx: 2, label: 'Terça Feira', fallback: defaultHours },
-        { idx: 3, label: 'Quarta Feira', fallback: defaultHours },
-        { idx: 4, label: 'Quinta Feira', fallback: defaultHours },
-        { idx: 5, label: 'Sexta Feira', fallback: defaultHours },
-        { idx: 6, label: 'Sábado', fallback: defaultHours },
-        { idx: 0, label: 'Domingo', fallback: 'Fechado' }
+        { idx: 1, label: 'Segunda Feira' },
+        { idx: 2, label: 'Terça Feira' },
+        { idx: 3, label: 'Quarta Feira' },
+        { idx: 4, label: 'Quinta Feira' },
+        { idx: 5, label: 'Sexta Feira' },
+        { idx: 6, label: 'Sábado' },
+        { idx: 0, label: 'Domingo' }
       ];
 
-      const openDays = Array.isArray(s.openDays) ? s.openDays : [1, 2, 3, 4, 5, 6];
-
       document.getElementById('weeklyHoursCard').innerHTML = daysOrder.map(d => {
-        const customText = schedule[d.idx];
-        const isOpenDay = openDays.includes(d.idx);
-        const valueText = customText || (isOpenDay ? d.fallback : 'Fechado');
+        const isOpenDay = activeDays.includes(d.idx);
+        const valueText = isOpenDay ? defaultHours : 'Fechado';
         return `
           <div class="flex items-center justify-between gap-3">
             <span class="font-semibold text-zinc-200">${d.label}</span>
@@ -847,15 +839,25 @@
       }).join('');
     }
 
-    function generateSlots(openTime, closeTime, step) {
-      const [oh, om] = (openTime || '09:00').split(':').map(Number);
-      const [ch, cm] = (closeTime || '20:00').split(':').map(Number);
-      const interval = Math.max(15, Number(step || 30));
-      let cur = oh * 60 + om;
-      const end = ch * 60 + cm;
+    function toMinutes(hhmm) {
+      const [h, m] = String(hhmm || '00:00').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function generateSlots(settings) {
+      let cur = toMinutes(settings.openTime || '09:00');
+      const end = toMinutes(settings.closeTime || '20:00');
+      const interval = Math.max(15, Number(settings.slotInterval || 30));
+      const lunchEnabled = Boolean(settings.lunchEnabled);
+      const lunchStart = toMinutes(settings.lunchStart || '12:00');
+      const lunchEnd = toMinutes(settings.lunchEnd || '13:00');
+
       const out = [];
       while (cur < end) {
-        out.push(`${String(Math.floor(cur / 60)).padStart(2, '0')}:${String(cur % 60).padStart(2, '0')}`);
+        const inLunch = lunchEnabled && cur >= lunchStart && cur < lunchEnd;
+        if (!inLunch) {
+          out.push(`${String(Math.floor(cur / 60)).padStart(2, '0')}:${String(cur % 60).padStart(2, '0')}`);
+        }
         cur += interval;
       }
       return out;
@@ -877,12 +879,12 @@
       const s = appState.settings || {};
       const [y, m, d] = chosenDate.split('-').map(Number);
       const dayOfWeek = new Date(y, (m || 1) - 1, d || 1).getDay();
-      const openDays = Array.isArray(s.openDays) ? s.openDays : [1, 2, 3, 4, 5, 6];
+      const activeDays = Array.isArray(s.activeDays) ? s.activeDays : [1, 2, 3, 4, 5, 6];
 
       const hint = document.getElementById('dateHintText');
       const grid = document.getElementById('slotsGridContainer');
 
-      if (!openDays.includes(dayOfWeek)) {
+      if (!activeDays.includes(dayOfWeek)) {
         selectedTimeSlot = '';
         hint.textContent = 'Fechado nesse dia. Escolha outra data.';
         grid.innerHTML = `<div class="col-span-3 text-xs text-zinc-400 py-3">Sem horários nesse dia.</div>`;
@@ -891,14 +893,13 @@
       }
 
       hint.textContent = `Data: ${formatDateBR(chosenDate)}`;
-      const slots = generateSlots(s.openTime || '09:00', s.closeTime || '20:00', s.slotIntervalMinutes || 30);
+      const slots = generateSlots(s);
       const now = new Date();
       const todayISO = getTodayISO();
       const nowMins = now.getHours() * 60 + now.getMinutes();
 
       grid.innerHTML = slots.map(time => {
-        const [sh, sm] = time.split(':').map(Number);
-        const pastToday = chosenDate === todayISO && (sh * 60 + sm) <= nowMins;
+        const pastToday = chosenDate === todayISO && toMinutes(time) <= nowMins;
         const taken = isSlotTaken(chosenDate, time, selectedBarberId);
         const disabled = pastToday || taken;
         if (disabled && selectedTimeSlot === time) selectedTimeSlot = '';
@@ -989,17 +990,27 @@
     }
 
     function buildWhatsAppLink(apt) {
-      const raw = onlyDigits(appState.settings?.whatsapp || '');
-      const msg = [
-        `Olá! Fiz um agendamento:`,
-        `• Cliente: ${apt.clientName}`,
-        `• WhatsApp: ${apt.clientPhone}`,
-        `• Profissional: ${apt.barberName}`,
-        `• Serviço: ${apt.serviceName} (${formatBRL(apt.price)})`,
-        `• Data/Hora: ${formatDateBR(apt.date)} às ${apt.time}`,
-        apt.notes ? `• Obs: ${apt.notes}` : '',
-        `Digite *confirmar* ou *reagendar*.`
-      ].filter(Boolean).join('\n');
+      const raw = onlyDigits(appState.settings?.shopWhatsApp || '');
+      const shopName = appState.settings?.shopName || 'BARBER PRO';
+      const tpl = appState.settings?.tplConfirm;
+
+      const msg = tpl
+        ? tpl
+            .replace(/\{barbearia\}/g, shopName)
+            .replace(/\{servico\}/g, apt.serviceName)
+            .replace(/\{barbeiro\}/g, apt.barberName)
+            .replace(/\{data\}/g, formatDateBR(apt.date))
+            .replace(/\{hora\}/g, apt.time)
+            .replace(/\{valor\}/g, formatBRL(apt.price))
+            .replace(/\{cliente\}/g, apt.clientName)
+        : [
+            `Olá! Fiz um agendamento em *${shopName}*:`,
+            `• Cliente: ${apt.clientName}`,
+            `• WhatsApp: ${apt.clientPhone}`,
+            `• Profissional: ${apt.barberName}`,
+            `• Serviço: ${apt.serviceName} (${formatBRL(apt.price)})`,
+            `• Data/Hora: ${formatDateBR(apt.date)} às ${apt.time}`
+          ].join('\n');
 
       const enc = encodeURIComponent(msg);
       if (!raw) return `https://wa.me/?text=${enc}`;
@@ -1238,29 +1249,25 @@
 
       const resolvedBarbers = pickFirst(
         stateObj.barbers,
-        stateObj.profissionais,
-        stateObj.funcionarios,
         rootDoc && rootDoc.barbers,
         DEFAULT_STATE.barbers
       );
 
       const resolvedServices = pickFirst(
         stateObj.services,
-        stateObj.servicos,
         rootDoc && rootDoc.services,
         DEFAULT_STATE.services
       );
 
       const resolvedReviews = pickFirst(
         stateObj.reviews,
-        stateObj.avaliacoes,
         rootDoc && rootDoc.reviews,
         DEFAULT_STATE.reviews
       );
 
       const resolvedAppointments = Array.isArray(stateObj.appointments)
         ? stateObj.appointments
-        : (Array.isArray(stateObj.agendamentos) ? stateObj.agendamentos : []);
+        : [];
 
       appState = {
         ...DEFAULT_STATE,
