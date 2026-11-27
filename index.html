@@ -181,6 +181,24 @@
   </header>
 
   <div id="top" class="max-w-xl mx-auto px-4 pt-6 space-y-6">
+    <!-- Notificação / Convite Quando o Atendimento é Finalizado -->
+    <section id="completedReviewBanner" class="hidden card-surface p-4 border-amber-400/50 bg-[#242217] space-y-2.5 fade-in">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-400 text-[#141416]">Atendimento finalizado</span>
+          <h2 id="completedReviewTitle" class="text-sm font-extrabold text-white mt-1.5">Seu atendimento foi concluído!</h2>
+          <p id="completedReviewSubtitle" class="text-xs text-zinc-300 mt-0.5"></p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onclick="focusReviewFormForPending()"
+        class="w-full py-2.5 px-4 rounded-xl text-xs btn-primary-cta cursor-pointer"
+      >
+        Avaliar atendimento agora
+      </button>
+    </section>
+
     <!-- Vitrine Principal da Barbearia -->
     <section class="space-y-3">
       <div class="flex items-start gap-4">
@@ -392,7 +410,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-sm font-extrabold text-white">Meus agendamentos</h2>
-          <p class="text-[11px] text-zinc-400">Ao cancelar, o agendamento é removido do sistema em tempo real</p>
+          <p class="text-[11px] text-zinc-400">Acompanhe seus horários ou avalie atendimentos concluídos</p>
         </div>
         <button type="button" onclick="closeLookupView()" class="text-xs font-bold text-zinc-400 hover:text-white cursor-pointer">Fechar</button>
       </div>
@@ -457,11 +475,11 @@
       </div>
 
       <!-- Formulário para o Cliente Avaliar o Atendimento -->
-      <div class="card-surface p-4 sm:p-5 space-y-3.5">
+      <div id="reviewFormCard" class="card-surface p-4 sm:p-5 space-y-3.5">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-extrabold text-white">Avaliar atendimento</h3>
-            <p class="text-xs text-zinc-400">Como foi sua experiência com a equipe?</p>
+            <h3 id="reviewFormTitle" class="text-sm font-extrabold text-white">Avaliar atendimento</h3>
+            <p id="reviewFormContext" class="text-xs text-zinc-400">Como foi sua experiência com a equipe?</p>
           </div>
           <span id="selectedRatingLabel" class="text-xs font-extrabold text-amber-400">5.0 ★</span>
         </div>
@@ -531,6 +549,7 @@
     const STORAGE_KEY = 'barberpro_terminal_state_v1';
     const FAVORITE_KEY = 'barberpro_fav_shop_v1';
     const LAST_CLIENT_PHONE_KEY = 'barberpro_last_client_phone_v1';
+    const NOTIFIED_APT_KEY = 'barberpro_notified_completed_apt_v1';
     const DOC_PATH = ['sistemas', 'barberpro-terminal'];
 
     const app = initializeApp(firebaseConfig);
@@ -603,6 +622,7 @@
     let selectedServiceId = '';
     let selectedTimeSlot = '';
     let selectedReviewRating = 5;
+    let activeReviewAppointmentId = '';
     let deferredInstallPrompt = null;
     let activeManifestUrl = '';
 
@@ -839,7 +859,94 @@
         el.style.opacity = '0';
         el.style.transition = 'opacity 0.2s ease';
         setTimeout(() => el.remove(), 220);
-      }, 2600);
+      }, 2800);
+    }
+
+    function isCompletedStatus(status) {
+      const st = String(status || '').toLowerCase();
+      return st === 'concluido' || st === 'concluído' || st === 'finalizado' || st === 'completed' || st === 'atendido';
+    }
+
+    function findPendingCompletedAppointmentForClient() {
+      const savedPhone = onlyDigits(localStorage.getItem(LAST_CLIENT_PHONE_KEY) || '');
+      const list = Array.isArray(appState.appointments) ? appState.appointments : [];
+
+      const completedUnreviewed = list.filter(a => {
+        if (!a || a.reviewed) return false;
+        if (!isCompletedStatus(a.status)) return false;
+        if (!savedPhone) return true;
+        const aptDigits = onlyDigits(a.clientPhone || '');
+        return aptDigits && (aptDigits.endsWith(savedPhone) || savedPhone.endsWith(aptDigits));
+      });
+
+      return completedUnreviewed.length ? completedUnreviewed[completedUnreviewed.length - 1] : null;
+    }
+
+    function triggerBrowserNotificationIfPossible(apt) {
+      if (!apt || !apt.id) return;
+      const lastNotified = localStorage.getItem(NOTIFIED_APT_KEY);
+      if (lastNotified === apt.id) return;
+      localStorage.setItem(NOTIFIED_APT_KEY, apt.id);
+
+      const shopName = appState.settings?.shopName || 'BARBER PRO';
+      const bodyText = `Seu atendimento de ${apt.serviceName} com ${apt.barberName} foi finalizado. Toque para avaliar!`;
+
+      showToast('Atendimento finalizado! Avalie como foi o atendimento.');
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(`${shopName} — Atendimento finalizado`, {
+            body: bodyText
+          });
+        } catch (_) {}
+      } else if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+    }
+
+    function renderCompletedReviewPrompt() {
+      const pendingApt = findPendingCompletedAppointmentForClient();
+      const banner = document.getElementById('completedReviewBanner');
+      const contextEl = document.getElementById('reviewFormContext');
+
+      if (!pendingApt) {
+        banner.classList.add('hidden');
+        if (!activeReviewAppointmentId) {
+          contextEl.textContent = 'Como foi sua experiência com a equipe?';
+        }
+        return;
+      }
+
+      triggerBrowserNotificationIfPossible(pendingApt);
+
+      document.getElementById('completedReviewSubtitle').textContent =
+        `${pendingApt.serviceName} com ${pendingApt.barberName} (${formatDateBR(pendingApt.date)} às ${pendingApt.time}). Conte como foi o atendimento!`;
+      banner.classList.remove('hidden');
+
+      if (!activeReviewAppointmentId) {
+        activeReviewAppointmentId = pendingApt.id;
+        const authorInput = document.getElementById('reviewAuthorInput');
+        if (pendingApt.clientName && !authorInput.value.trim()) {
+          authorInput.value = pendingApt.clientName;
+        }
+      }
+      contextEl.textContent = `Avaliando: ${pendingApt.serviceName} com ${pendingApt.barberName}`;
+    }
+
+    function focusReviewFormForPending() {
+      const pendingApt = findPendingCompletedAppointmentForClient();
+      if (pendingApt) {
+        activeReviewAppointmentId = pendingApt.id;
+        const authorInput = document.getElementById('reviewAuthorInput');
+        if (pendingApt.clientName && !authorInput.value.trim()) {
+          authorInput.value = pendingApt.clientName;
+        }
+        document.getElementById('reviewFormContext').textContent =
+          `Avaliando: ${pendingApt.serviceName} com ${pendingApt.barberName}`;
+      }
+      const formCard = document.getElementById('reviewFormCard');
+      formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('reviewCommentInput').focus();
     }
 
     function getActiveBarbers() {
@@ -1043,17 +1150,32 @@
       const now = new Date();
       const dateBR = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getFullYear()).slice(-2)}`;
 
+      const targetApt = (appState.appointments || []).find(a => a && a.id === activeReviewAppointmentId)
+        || findPendingCompletedAppointmentForClient();
+
       const newReview = {
         id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         author,
         rating: Number(selectedReviewRating),
         date: dateBR,
         comment,
+        serviceName: targetApt?.serviceName || '',
+        barberName: targetApt?.barberName || '',
         avatarUrl: ''
       };
 
+      const updatedAppointments = (appState.appointments || []).map(a => {
+        if (!a || !targetApt || a.id !== targetApt.id) return a;
+        return {
+          ...a,
+          reviewed: true,
+          reviewedAt: new Date().toISOString()
+        };
+      });
+
       appState = {
         ...appState,
+        appointments: updatedAppointments,
         reviews: [newReview, ...(appState.reviews || [])]
       };
 
@@ -1075,11 +1197,16 @@
           });
         }
 
+        activeReviewAppointmentId = '';
         authorInput.value = '';
         commentInput.value = '';
         setReviewRating(5);
+        renderCompletedReviewPrompt();
         renderReviews();
-        showToast('Avaliação enviada com sucesso!');
+        if (!document.getElementById('lookupCard').classList.contains('hidden') && onlyDigits(document.getElementById('lookupPhoneField').value).length >= 8) {
+          searchMyAppointments();
+        }
+        showToast('Avaliação publicada para todos os clientes!');
       } catch (err) {
         console.error('Erro ao salvar avaliação:', err);
         showToast('Erro ao enviar avaliação.', 'error');
@@ -1105,6 +1232,7 @@
         const score = Number(rev.rating || 5).toFixed(2);
         const starsCount = Math.max(1, Math.min(5, Math.round(Number(rev.rating || 5))));
         const starsStr = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+        const tagInfo = [rev.serviceName, rev.barberName].filter(Boolean).join(' • ');
 
         return `
           <article class="card-surface p-4 sm:p-5 space-y-3">
@@ -1121,6 +1249,7 @@
                     <span class="text-amber-400 tracking-tight">${starsStr}</span>
                     <span class="text-zinc-400 font-semibold">(${score})</span>
                   </div>
+                  ${tagInfo ? `<div class="text-[11px] text-zinc-400 mt-0.5">${tagInfo}</div>` : ''}
                 </div>
               </div>
               <span class="text-xs font-semibold text-zinc-400 shrink-0">${rev.date || ''}</span>
@@ -1359,6 +1488,7 @@
         time: selectedTimeSlot,
         notes,
         status: 'pendente',
+        reviewed: false,
         source: 'cliente-web',
         createdAt: new Date().toISOString()
       };
@@ -1456,6 +1586,8 @@
         return;
       }
 
+      localStorage.setItem(LAST_CLIENT_PHONE_KEY, q);
+
       const found = (appState.appointments || []).filter(a => {
         if (!a || a.status === 'cancelado' || a.status === 'cancelled') return false;
         const d = onlyDigits(a?.clientPhone || '');
@@ -1463,30 +1595,61 @@
       });
 
       if (!found.length) {
-        out.innerHTML = `<div class="text-xs text-zinc-400 bg-[#121214] border border-white/10 rounded-xl p-3">Nenhum agendamento ativo encontrado para este WhatsApp.</div>`;
+        out.innerHTML = `<div class="text-xs text-zinc-400 bg-[#121214] border border-white/10 rounded-xl p-3">Nenhum agendamento encontrado para este WhatsApp.</div>`;
         return;
       }
 
-      out.innerHTML = found.slice().reverse().map(a => `
-        <div class="bg-[#121214] border border-white/10 rounded-xl p-3.5 space-y-2.5 text-xs">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="font-bold text-sm text-white">${a.serviceName} • ${a.barberName}</div>
-              <div class="text-zinc-400 mt-0.5">${formatDateBR(a.date)} às ${a.time} — ${a.clientName}</div>
-              <div class="text-amber-400 font-bold mt-0.5">${formatBRL(a.price)}</div>
+      out.innerHTML = found.slice().reverse().map(a => {
+        const completed = isCompletedStatus(a.status);
+        const canReview = completed && !a.reviewed;
+        const badgeStyle = completed
+          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+          : 'bg-amber-400/15 text-amber-300 border border-amber-400/30';
+
+        return `
+          <div class="bg-[#121214] border border-white/10 rounded-xl p-3.5 space-y-2.5 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-sm text-white">${a.serviceName} • ${a.barberName}</div>
+                <div class="text-zinc-400 mt-0.5">${formatDateBR(a.date)} às ${a.time} — ${a.clientName}</div>
+                <div class="text-amber-400 font-bold mt-0.5">${formatBRL(a.price)}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-md font-bold uppercase text-[10px] shrink-0 ${badgeStyle}">${a.status || 'pendente'}</span>
             </div>
-            <span class="px-2.5 py-1 rounded-md font-bold uppercase text-[10px] shrink-0 bg-amber-400/15 text-amber-300 border border-amber-400/30">${a.status || 'pendente'}</span>
+            ${canReview ? `
+              <button
+                type="button"
+                onclick="selectAppointmentToReview('${a.id}')"
+                class="w-full py-2 px-3 rounded-lg text-xs font-extrabold btn-primary-cta cursor-pointer"
+              >
+                Avaliar atendimento finalizado
+              </button>
+            ` : ''}
+            ${!completed ? `
+              <button
+                type="button"
+                id="btn-cancel-${a.id}"
+                onclick="cancelClientAppointment('${a.id}')"
+                class="w-full py-2 px-3 rounded-lg text-xs font-bold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/35 transition cursor-pointer"
+              >
+                Cancelar agendamento
+              </button>
+            ` : ''}
           </div>
-          <button
-            type="button"
-            id="btn-cancel-${a.id}"
-            onclick="cancelClientAppointment('${a.id}')"
-            class="w-full py-2 px-3 rounded-lg text-xs font-bold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/35 transition cursor-pointer"
-          >
-            Cancelar agendamento
-          </button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+    }
+
+    function selectAppointmentToReview(appointmentId) {
+      const apt = (appState.appointments || []).find(a => a && a.id === appointmentId);
+      if (!apt) return;
+      activeReviewAppointmentId = apt.id;
+      const authorInput = document.getElementById('reviewAuthorInput');
+      if (apt.clientName) authorInput.value = apt.clientName;
+      document.getElementById('reviewFormContext').textContent =
+        `Avaliando: ${apt.serviceName} com ${apt.barberName}`;
+      document.getElementById('reviewFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('reviewCommentInput').focus();
     }
 
     async function cancelClientAppointment(appointmentId) {
@@ -1579,6 +1742,7 @@
 
     function renderAll() {
       renderHeaderAndStorefront();
+      renderCompletedReviewPrompt();
       renderServicesShowcase();
       renderBarbersSelector();
       renderWeeklyHours();
@@ -1605,6 +1769,8 @@
       openLookupView,
       closeLookupView,
       searchMyAppointments,
+      selectAppointmentToReview,
+      focusReviewFormForPending,
       cancelClientAppointment,
       triggerInstallApp,
       closeInstallGuide,
