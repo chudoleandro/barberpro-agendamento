@@ -120,6 +120,14 @@
       text-decoration: line-through;
     }
 
+    .star-pick-btn {
+      transition: transform 0.12s ease, color 0.12s ease;
+    }
+
+    .star-pick-btn:hover {
+      transform: scale(1.12);
+    }
+
     .fade-in {
       animation: fadeIn 0.2s ease-out;
     }
@@ -447,6 +455,55 @@
           <span class="text-amber-400 text-sm tracking-tight">★★★★★</span>
         </div>
       </div>
+
+      <!-- Formulário para o Cliente Avaliar o Atendimento -->
+      <div class="card-surface p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">Avaliar atendimento</h3>
+            <p class="text-xs text-zinc-400">Como foi sua experiência com a equipe?</p>
+          </div>
+          <span id="selectedRatingLabel" class="text-xs font-extrabold text-amber-400">5.0 ★</span>
+        </div>
+
+        <div id="ratingStarsPicker" class="flex items-center gap-1.5">
+          <button type="button" onclick="setReviewRating(1)" class="star-pick-btn text-2xl text-amber-400 cursor-pointer" aria-label="1 estrela">★</button>
+          <button type="button" onclick="setReviewRating(2)" class="star-pick-btn text-2xl text-amber-400 cursor-pointer" aria-label="2 estrelas">★</button>
+          <button type="button" onclick="setReviewRating(3)" class="star-pick-btn text-2xl text-amber-400 cursor-pointer" aria-label="3 estrelas">★</button>
+          <button type="button" onclick="setReviewRating(4)" class="star-pick-btn text-2xl text-amber-400 cursor-pointer" aria-label="4 estrelas">★</button>
+          <button type="button" onclick="setReviewRating(5)" class="star-pick-btn text-2xl text-amber-400 cursor-pointer" aria-label="5 estrelas">★</button>
+        </div>
+
+        <div>
+          <label for="reviewAuthorInput" class="block text-xs font-semibold text-zinc-300 mb-1">Seu nome</label>
+          <input
+            type="text"
+            id="reviewAuthorInput"
+            placeholder="Ex.: Rafael Silva"
+            class="w-full rounded-xl bg-[#121214] border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+
+        <div>
+          <label for="reviewCommentInput" class="block text-xs font-semibold text-zinc-300 mb-1">Comentário sobre o atendimento *</label>
+          <textarea
+            id="reviewCommentInput"
+            rows="2"
+            placeholder="Conte como foi o corte, a barba ou o atendimento..."
+            class="w-full rounded-xl bg-[#121214] border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 resize-none"
+          ></textarea>
+        </div>
+
+        <button
+          type="button"
+          id="btnSubmitReview"
+          onclick="submitClientReview()"
+          class="w-full py-3 px-4 rounded-xl text-xs sm:text-sm btn-primary-cta cursor-pointer"
+        >
+          Enviar avaliação
+        </button>
+      </div>
+
       <div id="reviewsListContainer" class="space-y-3"></div>
     </section>
   </div>
@@ -545,6 +602,7 @@
     let selectedBarberId = '';
     let selectedServiceId = '';
     let selectedTimeSlot = '';
+    let selectedReviewRating = 5;
     let deferredInstallPrompt = null;
     let activeManifestUrl = '';
 
@@ -949,6 +1007,86 @@
           </div>
         `;
       }).join('');
+    }
+
+    function setReviewRating(stars) {
+      selectedReviewRating = Math.max(1, Math.min(5, Number(stars) || 5));
+      document.getElementById('selectedRatingLabel').textContent = `${selectedReviewRating}.0 ★`;
+      const buttons = document.querySelectorAll('#ratingStarsPicker .star-pick-btn');
+      buttons.forEach((btn, idx) => {
+        if (idx < selectedReviewRating) {
+          btn.className = 'star-pick-btn text-2xl text-amber-400 cursor-pointer';
+        } else {
+          btn.className = 'star-pick-btn text-2xl text-zinc-600 cursor-pointer';
+        }
+      });
+    }
+
+    async function submitClientReview() {
+      const btn = document.getElementById('btnSubmitReview');
+      const authorInput = document.getElementById('reviewAuthorInput');
+      const commentInput = document.getElementById('reviewCommentInput');
+
+      const author = authorInput.value.trim() || 'Cliente';
+      const comment = commentInput.value.trim();
+
+      if (!comment) {
+        showToast('Escreva um comentário sobre o atendimento.', 'error');
+        commentInput.focus();
+        return;
+      }
+
+      btn.disabled = true;
+      const oldText = btn.textContent;
+      btn.textContent = 'Enviando...';
+
+      const now = new Date();
+      const dateBR = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getFullYear()).slice(-2)}`;
+
+      const newReview = {
+        id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        author,
+        rating: Number(selectedReviewRating),
+        date: dateBR,
+        comment,
+        avatarUrl: ''
+      };
+
+      appState = {
+        ...appState,
+        reviews: [newReview, ...(appState.reviews || [])]
+      };
+
+      const cleanState = sanitizeForFirestore(appState);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanState));
+
+      try {
+        await setDoc(firestoreDocRef, {
+          state: cleanState,
+          atualizadoEm: serverTimestamp(),
+          ultimoEvento: `Nova avaliação (${selectedReviewRating}★) de ${author}`
+        }, { merge: true });
+
+        if (broadcast) {
+          broadcast.postMessage({
+            type: 'state_updated',
+            message: `Nova avaliação de ${author}`,
+            ts: Date.now()
+          });
+        }
+
+        authorInput.value = '';
+        commentInput.value = '';
+        setReviewRating(5);
+        renderReviews();
+        showToast('Avaliação enviada com sucesso!');
+      } catch (err) {
+        console.error('Erro ao salvar avaliação:', err);
+        showToast('Erro ao enviar avaliação.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
     }
 
     function renderReviews() {
@@ -1469,7 +1607,9 @@
       searchMyAppointments,
       cancelClientAppointment,
       triggerInstallApp,
-      closeInstallGuide
+      closeInstallGuide,
+      setReviewRating,
+      submitClientReview
     });
 
     document.getElementById('bookingDateInput').addEventListener('change', () => {
@@ -1502,6 +1642,7 @@
     window.addEventListener('DOMContentLoaded', async () => {
       registerLightweightServiceWorker();
       updateDynamicPwaManifest();
+      setReviewRating(5);
       document.getElementById('bookingDateInput').value = getTodayISO();
 
       const localRaw = localStorage.getItem(STORAGE_KEY);
