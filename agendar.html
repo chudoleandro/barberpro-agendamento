@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agendamento Online</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #00FF9C;
+      --accent-rgb: 0, 255, 156;
+      --cta: #FACC15;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background-color: #121214;
+      color: #f4f4f5;
+      min-height: 100vh;
+    }
+
+    .topbar-bar {
+      background-color: #161619;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .card-surface {
+      background-color: #1c1c20;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+    }
+
+    .section-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background-color: #26262b;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cta);
+      font-weight: 800;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary-cta {
+      background-color: var(--cta);
+      color: #141416;
+      font-weight: 800;
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-primary-cta:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+
+    .btn-primary-cta:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .btn-primary-cta:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary-dark {
+      background-color: #1c1c20;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #e4e4e7;
+      font-weight: 700;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary-dark:hover {
+      background-color: #242429;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .service-tile {
+      background-color: #1c1c20;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .service-tile:hover {
+      border-color: rgba(250, 204, 21, 0.45);
+    }
+
+    .service-tile.selected {
+      background-color: #24231b;
+      border-color: var(--cta);
+    }
+
+    .slot-btn.selected {
+      background-color: var(--cta);
+      color: #141416;
+      border-color: var(--cta);
+      font-weight: 800;
+    }
+
+    .slot-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      text-decoration: line-through;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="pb-12">
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Barra Superior -->
+  <header class="topbar-bar sticky top-0 z-30 px-4 py-3.5">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-2 text-white font-extrabold tracking-tight text-lg italic">
+        <span id="headerBrandText">BarberPro</span>
+      </a>
+      <button
+        type="button"
+        onclick="toggleDrawerMenu()"
+        aria-label="Menu"
+        class="w-9 h-9 rounded-lg flex flex-col items-center justify-center gap-1.5 hover:bg-white/5 cursor-pointer"
+      >
+        <span class="w-5 h-0.5 bg-amber-400 rounded-full"></span>
+        <span class="w-5 h-0.5 bg-amber-400 rounded-full"></span>
+        <span class="w-5 h-0.5 bg-amber-400 rounded-full"></span>
+      </button>
+    </div>
+
+    <!-- Menu Suspenso Rápido -->
+    <nav id="quickMenuDrawer" class="hidden max-w-xl mx-auto mt-3 pt-3 border-t border-white/10 flex flex-wrap gap-2 text-xs font-bold">
+      <a href="#sec-sobre" onclick="toggleDrawerMenu(false)" class="px-3 py-1.5 rounded-lg bg-white/5 text-zinc-200 hover:bg-white/10">Sobre</a>
+      <a href="#sec-servicos" onclick="toggleDrawerMenu(false)" class="px-3 py-1.5 rounded-lg bg-white/5 text-zinc-200 hover:bg-white/10">Serviços</a>
+      <a href="#sec-horarios" onclick="toggleDrawerMenu(false)" class="px-3 py-1.5 rounded-lg bg-white/5 text-zinc-200 hover:bg-white/10">Horários</a>
+      <a href="#sec-avaliacoes" onclick="toggleDrawerMenu(false)" class="px-3 py-1.5 rounded-lg bg-white/5 text-zinc-200 hover:bg-white/10">Avaliações</a>
+      <button type="button" onclick="toggleDrawerMenu(false); openLookupView();" class="px-3 py-1.5 rounded-lg bg-amber-400/15 text-amber-300 cursor-pointer">Ver meus agendamentos</button>
+    </nav>
+  </header>
+
+  <div id="top" class="max-w-xl mx-auto px-4 pt-6 space-y-6">
+    <!-- Vitrine Principal da Barbearia -->
+    <section class="space-y-3">
+      <div class="flex items-start gap-4">
+        <div id="shopLogoBox" class="w-20 h-20 rounded-2xl bg-[#1c1c20] border border-white/10 flex items-center justify-center text-xl font-extrabold text-amber-400 shrink-0 overflow-hidden">
+          BP
+        </div>
+        <div class="space-y-1 min-w-0">
+          <h1 id="shopTitle" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-snug">
+            Carregando...
+          </h1>
+          <p id="shopAddress" class="text-xs sm:text-sm text-zinc-400 leading-snug">
+            Endereço da barbearia
+          </p>
+          <div class="flex items-center gap-1.5 text-sm font-bold text-white pt-0.5">
+            <span class="text-amber-400">★</span>
+            <span id="shopRatingValue">5.0</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-300 pt-0.5">
+            <span id="openStatusBadge" class="inline-flex items-center gap-1.5 font-semibold text-zinc-200">
+              <span class="w-2 h-2 rounded-sm bg-amber-400 inline-block"></span>
+              Aberto agora
+            </span>
+            <span id="shopPhoneText" class="text-zinc-300"></span>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="openBookingFlow()"
+        class="w-full py-3.5 px-4 rounded-xl text-sm btn-primary-cta cursor-pointer"
+      >
+        Agendar um horário
+      </button>
+
+      <button
+        type="button"
+        onclick="openLookupView()"
+        class="w-full py-3 px-4 rounded-xl text-sm btn-secondary-dark flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <span class="text-amber-400">◷</span>
+        <span>Ver meus agendamentos</span>
+      </button>
+
+      <button
+        type="button"
+        id="btnFavoriteShop"
+        onclick="toggleFavoriteShop()"
+        class="w-full py-3 px-4 rounded-xl text-sm btn-secondary-dark flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <span id="favoriteHeartIcon" class="text-zinc-400">♥</span>
+        <span id="favoriteLabelText">Favoritar</span>
+      </button>
+    </section>
+
+    <!-- Fluxo de Agendamento -->
+    <section id="bookingDrawerCard" class="hidden card-surface p-4 sm:p-5 space-y-5 fade-in">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Agendar horário</h2>
+          <p class="text-xs text-zinc-400">Sincronizado na hora com o sistema da barbearia</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeBookingFlow()"
+          class="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 cursor-pointer"
+        >
+          Fechar
+        </button>
+      </div>
+
+      <!-- Profissional -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">Profissional</label>
+        <div id="barbersSelector" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- Serviço -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">Serviço</label>
+        <div id="bookingServicesSelector" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Data e Hora -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <label for="bookingDateInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-400">Data</label>
+          <input
+            type="date"
+            id="bookingDateInput"
+            class="w-full rounded-xl bg-[#121214] border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+          />
+          <p id="dateHintText" class="text-[11px] text-zinc-400"></p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Horário</span>
+            <span id="chosenSlotBadge" class="text-xs font-extrabold text-amber-400"></span>
+          </div>
+          <div id="slotsGridContainer" class="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Dados do Cliente -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div>
+          <label for="clientNameInput" class="block text-xs font-semibold text-zinc-300 mb-1">Seu nome *</label>
+          <input
+            type="text"
+            id="clientNameInput"
+            placeholder="Ex.: Lucas Almeida"
+            class="w-full rounded-xl bg-[#121214] border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+        <div>
+          <label for="clientPhoneInput" class="block text-xs font-semibold text-zinc-300 mb-1">WhatsApp *</label>
+          <input
+            type="tel"
+            id="clientPhoneInput"
+            placeholder="(19) 99999-9999"
+            maxlength="15"
+            class="w-full rounded-xl bg-[#121214] border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label for="clientNoteInput" class="block text-xs font-semibold text-zinc-300 mb-1">Observação (opcional)</label>
+        <input
+          type="text"
+          id="clientNoteInput"
+          placeholder="Ex.: Corte degradê, alinhar barba..."
+          class="w-full rounded-xl bg-[#121214] border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+        />
+      </div>
+
+      <div class="bg-[#121214] border border-white/10 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="text-xs">
+          <div id="bookingPreviewLine" class="font-bold text-white">Selecione profissional, serviço, data e horário</div>
+          <div id="bookingPreviewPrice" class="text-amber-400 font-bold mt-0.5"></div>
+        </div>
+        <button
+          type="button"
+          id="btnSubmitBooking"
+          onclick="confirmBookingToFirestore()"
+          class="w-full sm:w-auto px-5 py-3 rounded-xl text-xs sm:text-sm btn-primary-cta cursor-pointer shrink-0"
+        >
+          Confirmar agendamento
+        </button>
+      </div>
+    </section>
+
+    <!-- Comprovante após Agendar -->
+    <section id="bookingReceiptCard" class="hidden card-surface p-5 space-y-4 fade-in">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-400 font-extrabold text-lg">
+          ✓
+        </div>
+        <div>
+          <h2 class="text-base font-extrabold text-white">Agendamento enviado!</h2>
+          <p class="text-xs text-zinc-400">O formulário já foi limpo para novo agendamento e enviado ao sistema.</p>
+        </div>
+      </div>
+      <div id="bookingReceiptBody" class="bg-[#121214] border border-white/10 rounded-xl p-3.5 text-xs space-y-1.5 text-zinc-200"></div>
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <a
+          id="receiptWhatsAppBtn"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex-1 text-center py-3 px-4 rounded-xl text-xs sm:text-sm btn-primary-cta"
+        >
+          Enviar no WhatsApp
+        </a>
+        <button
+          type="button"
+          onclick="newBookingReset()"
+          class="py-3 px-4 rounded-xl text-xs sm:text-sm btn-secondary-dark cursor-pointer"
+        >
+          Fazer outro agendamento
+        </button>
+      </div>
+    </section>
+
+    <!-- Ver Meus Agendamentos (com Excluir/Cancelar do Firebase) -->
+    <section id="lookupCard" class="hidden card-surface p-4 sm:p-5 space-y-3 fade-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-extrabold text-white">Meus agendamentos</h2>
+          <p class="text-[11px] text-zinc-400">Ao cancelar, o agendamento é removido do sistema em tempo real</p>
+        </div>
+        <button type="button" onclick="closeLookupView()" class="text-xs font-bold text-zinc-400 hover:text-white cursor-pointer">Fechar</button>
+      </div>
+      <div class="flex gap-2">
+        <input
+          type="tel"
+          id="lookupPhoneField"
+          placeholder="(19) 99999-9999"
+          maxlength="15"
+          class="flex-1 rounded-xl bg-[#121214] border border-white/10 px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+        />
+        <button type="button" onclick="searchMyAppointments()" class="px-4 py-2 rounded-xl text-xs font-extrabold btn-primary-cta cursor-pointer">
+          Buscar
+        </button>
+      </div>
+      <div id="lookupResultsList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- Seção: Sobre -->
+    <section id="sec-sobre" class="space-y-3 pt-1">
+      <div class="flex items-center gap-3">
+        <span class="section-icon">i</span>
+        <h2 class="text-lg font-extrabold text-white tracking-tight">Sobre</h2>
+      </div>
+      <p id="shopAboutText" class="text-sm text-zinc-300 leading-relaxed">
+        Contamos com um ambiente agradável e acolhedor, com produtos de alta qualidade e profissionais dedicados para oferecer o melhor atendimento.
+      </p>
+    </section>
+
+    <!-- Seção: Serviços -->
+    <section id="sec-servicos" class="space-y-3 pt-1">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="section-icon">✂</span>
+          <h2 class="text-lg font-extrabold text-white tracking-tight">Serviços</h2>
+        </div>
+        <span class="text-[11px] text-zinc-400">Toque para agendar</span>
+      </div>
+      <div id="servicesShowcaseGrid" class="grid grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- Seção: Horários -->
+    <section id="sec-horarios" class="space-y-3 pt-1">
+      <div class="flex items-center gap-3">
+        <span class="section-icon">◷</span>
+        <h2 class="text-lg font-extrabold text-white tracking-tight">Horários</h2>
+      </div>
+      <div id="weeklyHoursCard" class="card-surface p-4 sm:p-5 space-y-3 text-sm"></div>
+    </section>
+
+    <!-- Seção: Avaliações -->
+    <section id="sec-avaliacoes" class="space-y-3 pt-1">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="section-icon">★</span>
+          <h2 class="text-lg font-extrabold text-white tracking-tight">Avaliações</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="reviewsAverageText" class="text-lg font-extrabold text-white">5.0</span>
+          <span class="text-amber-400 text-sm tracking-tight">★★★★★</span>
+        </div>
+      </div>
+      <div id="reviewsListContainer" class="space-y-3"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBNRJ9XVFGa9_HwGNEHY81iAzCrReOpcpg",
+      authDomain: "barberpro-terminal.firebaseapp.com",
+      projectId: "barberpro-terminal",
+      storageBucket: "barberpro-terminal.firebasestorage.app",
+      messagingSenderId: "714697952253",
+      appId: "1:714697952253:web:d23024fb34e1fe06b46794"
+    };
+
+    const STORAGE_KEY = 'barberpro_terminal_state_v1';
+    const FAVORITE_KEY = 'barberpro_fav_shop_v1';
+    const LAST_CLIENT_PHONE_KEY = 'barberpro_last_client_phone_v1';
+    const DOC_PATH = ['sistemas', 'barberpro-terminal'];
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const firestoreDocRef = doc(db, ...DOC_PATH);
+
+    const broadcast = ('BroadcastChannel' in window)
+      ? new BroadcastChannel('barberpro_terminal_channel')
+      : null;
+
+    const DEFAULT_STATE = {
+      settings: {
+        shopName: 'BarberPro',
+        address: 'Endereço da barbearia',
+        whatsapp: '',
+        about: 'Contamos com um ambiente agradável e acolhedor, com produtos de alta qualidade e profissionais capacitados.',
+        logoUrl: '',
+        openTime: '09:00',
+        closeTime: '20:00',
+        slotIntervalMinutes: 30,
+        openDays: [1, 2, 3, 4, 5, 6],
+        weeklySchedule: {
+          1: '09:00 - 20:00',
+          2: '09:00 - 20:00',
+          3: '09:00 - 20:00',
+          4: '09:00 - 20:00',
+          5: '09:00 - 20:00',
+          6: '09:00 - 18:00',
+          0: 'Fechado'
+        }
+      },
+      barbers: [
+        { id: 'barber-1', name: 'Profissional Principal', role: 'Barbeiro', active: true }
+      ],
+      services: [
+        { id: 'srv-1', name: 'Corte Masculino', price: 35, duration: 30, active: true },
+        { id: 'srv-2', name: 'Barba', price: 25, duration: 30, active: true }
+      ],
+      reviews: [
+        {
+          id: 'rev-1',
+          author: 'Cliente Avaliado',
+          rating: 5.0,
+          date: '22/09/25',
+          comment: 'Excelente atendimento e ótimo acabamento.',
+          avatarUrl: ''
+        }
+      ],
+      appointments: [],
+      clients: [],
+      monthlyPlans: [],
+      products: [],
+      comandas: [],
+      sales: [],
+      serviceCommissions: {}
+    };
+
+    let appState = structuredClone(DEFAULT_STATE);
+    let selectedBarberId = '';
+    let selectedServiceId = '';
+    let selectedTimeSlot = '';
+
+    function sanitizeForFirestore(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function pickFirst(...values) {
+      for (const v of values) {
+        if (typeof v === 'string' && v.trim() !== '') return v.trim();
+        if (typeof v === 'number' && !Number.isNaN(v)) return v;
+        if (Array.isArray(v) && v.length > 0) return v;
+        if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0) return v;
+      }
+      return '';
+    }
+
+    function resolveShopSettings(rootDoc, stateObj) {
+      const s = (stateObj && stateObj.settings) || {};
+      const rootSettings = (rootDoc && rootDoc.settings) || {};
+
+      const shopName = pickFirst(
+        s.shopName,
+        s.barbershopName,
+        s.nomeBarbearia,
+        s.nome,
+        s.titulo,
+        s.brandName,
+        stateObj && stateObj.shopName,
+        stateObj && stateObj.nomeBarbearia,
+        rootSettings.shopName,
+        rootSettings.nome,
+        rootDoc && rootDoc.shopName,
+        rootDoc && rootDoc.nome,
+        DEFAULT_STATE.settings.shopName
+      );
+
+      const logoUrl = pickFirst(
+        s.logoUrl,
+        s.logo,
+        s.avatarUrl,
+        s.logoBase64,
+        s.imagemLogo,
+        s.fotoPerfil,
+        stateObj && stateObj.logoUrl,
+        stateObj && stateObj.logo,
+        rootSettings.logoUrl,
+        rootSettings.logo,
+        ''
+      );
+
+      const address = pickFirst(
+        s.address,
+        s.endereco,
+        s.location,
+        s.subtitle,
+        stateObj && stateObj.address,
+        stateObj && stateObj.endereco,
+        DEFAULT_STATE.settings.address
+      );
+
+      const about = pickFirst(
+        s.about,
+        s.sobre,
+        s.description,
+        s.descricao,
+        stateObj && stateObj.about,
+        DEFAULT_STATE.settings.about
+      );
+
+      const whatsapp = pickFirst(
+        s.whatsapp,
+        s.telefone,
+        s.phone,
+        s.celular,
+        stateObj && stateObj.whatsapp,
+        stateObj && stateObj.telefone,
+        ''
+      );
+
+      const openTime = pickFirst(s.openTime, s.abertura, DEFAULT_STATE.settings.openTime);
+      const closeTime = pickFirst(s.closeTime, s.fechamento, DEFAULT_STATE.settings.closeTime);
+
+      const weeklySchedule = pickFirst(
+        s.weeklySchedule,
+        s.horariosSemana,
+        s.schedule,
+        DEFAULT_STATE.settings.weeklySchedule
+      );
+
+      return {
+        ...DEFAULT_STATE.settings,
+        ...rootSettings,
+        ...s,
+        shopName,
+        logoUrl,
+        address,
+        about,
+        whatsapp,
+        openTime,
+        closeTime,
+        weeklySchedule
+      };
+    }
+
+    function onlyDigits(val) {
+      return String(val || '').replace(/\D/g, '');
+    }
+
+    function formatPhoneMask(val) {
+      const digits = onlyDigits(val).slice(0, 11);
+      if (digits.length <= 2) return digits.length ? `(${digits}` : '';
+      if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+      if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+      return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+    }
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function formatDateBR(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto card-surface px-4 py-3 text-xs font-bold text-white fade-in';
+      el.style.borderLeft = `4px solid ${type === 'error' ? '#ef4444' : '#FACC15'}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2600);
+    }
+
+    function getActiveBarbers() {
+      const list = (appState.barbers || []).filter(b => b.active !== false);
+      return list.length ? list : DEFAULT_STATE.barbers;
+    }
+
+    function getActiveServices() {
+      const list = (appState.services || []).filter(s => s.active !== false);
+      return list.length ? list : DEFAULT_STATE.services;
+    }
+
+    function isShopOpenNow() {
+      const settings = appState.settings || {};
+      const now = new Date();
+      const day = now.getDay();
+      const openDays = Array.isArray(settings.openDays) ? settings.openDays : [1, 2, 3, 4, 5, 6];
+      if (!openDays.includes(day)) return false;
+
+      const [oh, om] = (settings.openTime || '09:00').split(':').map(Number);
+      const [ch, cm] = (settings.closeTime || '20:00').split(':').map(Number);
+      const cur = now.getHours() * 60 + now.getMinutes();
+      return cur >= (oh * 60 + om) && cur <= (ch * 60 + cm);
+    }
+
+    function renderHeaderAndStorefront() {
+      const s = appState.settings || {};
+      const shopName = s.shopName || 'BarberPro';
+
+      document.title = `${shopName} — Agendamento Online`;
+      document.getElementById('headerBrandText').textContent = shopName;
+      document.getElementById('shopTitle').textContent = shopName;
+      document.getElementById('shopAddress').textContent = s.address || s.subtitle || 'Atendimento com hora marcada';
+      document.getElementById('shopAboutText').textContent = s.about || DEFAULT_STATE.settings.about;
+
+      const phoneFormatted = s.whatsapp ? formatPhoneMask(s.whatsapp) : '';
+      document.getElementById('shopPhoneText').textContent = phoneFormatted ? `☎ ${phoneFormatted}` : '';
+
+      const isOpen = isShopOpenNow();
+      const statusBadge = document.getElementById('openStatusBadge');
+      statusBadge.innerHTML = isOpen
+        ? `<span class="w-2 h-2 rounded-sm bg-amber-400 inline-block"></span> Aberto agora`
+        : `<span class="w-2 h-2 rounded-sm bg-zinc-500 inline-block"></span> Fechado no momento`;
+
+      const logoBox = document.getElementById('shopLogoBox');
+      if (s.logoUrl) {
+        logoBox.innerHTML = `<img src="${s.logoUrl}" alt="${shopName}" class="w-full h-full object-cover" />`;
+      } else {
+        const initials = shopName.split(' ').filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || 'BP';
+        logoBox.textContent = initials;
+      }
+
+      renderFavoriteState();
+    }
+
+    function renderFavoriteState() {
+      const isFav = localStorage.getItem(FAVORITE_KEY) === '1';
+      const icon = document.getElementById('favoriteHeartIcon');
+      const label = document.getElementById('favoriteLabelText');
+      if (isFav) {
+        icon.className = 'text-amber-400';
+        label.textContent = 'Favoritado';
+      } else {
+        icon.className = 'text-zinc-400';
+        label.textContent = 'Favoritar';
+      }
+    }
+
+    function toggleFavoriteShop() {
+      const next = localStorage.getItem(FAVORITE_KEY) === '1' ? '0' : '1';
+      localStorage.setItem(FAVORITE_KEY, next);
+      renderFavoriteState();
+      showToast(next === '1' ? 'Barbearia adicionada aos favoritos!' : 'Removido dos favoritos.');
+    }
+
+    function renderServicesShowcase() {
+      const services = getActiveServices();
+      if (selectedServiceId && !services.some(s => s.id === selectedServiceId)) {
+        selectedServiceId = '';
+      }
+
+      const showcase = document.getElementById('servicesShowcaseGrid');
+      showcase.innerHTML = services.map(srv => {
+        const isSelected = srv.id === selectedServiceId;
+        return `
+          <button
+            type="button"
+            onclick="pickServiceAndOpenBooking('${srv.id}')"
+            class="service-tile ${isSelected ? 'selected' : ''} text-left p-4 cursor-pointer flex flex-col justify-between gap-2 min-h-[78px]"
+          >
+            <div class="text-sm font-bold text-white leading-snug line-clamp-1">${srv.name}</div>
+            <div class="text-xs font-semibold text-zinc-300">${formatBRL(srv.price)}</div>
+          </button>
+        `;
+      }).join('');
+
+      const selector = document.getElementById('bookingServicesSelector');
+      selector.innerHTML = services.map(srv => {
+        const active = srv.id === selectedServiceId;
+        return `
+          <button
+            type="button"
+            onclick="selectServiceInBooking('${srv.id}')"
+            class="service-tile ${active ? 'selected' : ''} text-left p-3 cursor-pointer flex items-center justify-between gap-2"
+          >
+            <span class="text-xs font-bold text-white truncate">${srv.name}</span>
+            <span class="text-xs font-extrabold text-amber-400 shrink-0">${formatBRL(srv.price)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderBarbersSelector() {
+      const barbers = getActiveBarbers();
+      if (selectedBarberId && !barbers.some(b => b.id === selectedBarberId)) {
+        selectedBarberId = '';
+      }
+
+      const box = document.getElementById('barbersSelector');
+      box.innerHTML = barbers.map(b => {
+        const active = b.id === selectedBarberId;
+        return `
+          <button
+            type="button"
+            onclick="selectBarberInBooking('${b.id}')"
+            class="service-tile ${active ? 'selected' : ''} text-left p-3 cursor-pointer"
+          >
+            <div class="text-xs font-bold text-white">${b.name}</div>
+            <div class="text-[11px] text-zinc-400">${b.role || 'Profissional'}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderWeeklyHours() {
+      const s = appState.settings || {};
+      const defaultHours = `${s.openTime || '09:00'} - ${s.closeTime || '20:00'}`;
+      const schedule = s.weeklySchedule || {};
+
+      const daysOrder = [
+        { idx: 1, label: 'Segunda Feira', fallback: defaultHours },
+        { idx: 2, label: 'Terça Feira', fallback: defaultHours },
+        { idx: 3, label: 'Quarta Feira', fallback: defaultHours },
+        { idx: 4, label: 'Quinta Feira', fallback: defaultHours },
+        { idx: 5, label: 'Sexta Feira', fallback: defaultHours },
+        { idx: 6, label: 'Sábado', fallback: defaultHours },
+        { idx: 0, label: 'Domingo', fallback: 'Fechado' }
+      ];
+
+      const openDays = Array.isArray(s.openDays) ? s.openDays : [1, 2, 3, 4, 5, 6];
+
+      document.getElementById('weeklyHoursCard').innerHTML = daysOrder.map(d => {
+        const customText = schedule[d.idx];
+        const isOpenDay = openDays.includes(d.idx);
+        const valueText = customText || (isOpenDay ? d.fallback : 'Fechado');
+        return `
+          <div class="flex items-center justify-between gap-3">
+            <span class="font-semibold text-zinc-200">${d.label}</span>
+            <span class="font-bold ${valueText === 'Fechado' ? 'text-zinc-400' : 'text-white'}">${valueText}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderReviews() {
+      const reviews = Array.isArray(appState.reviews) && appState.reviews.length
+        ? appState.reviews
+        : DEFAULT_STATE.reviews;
+
+      const avg = (
+        reviews.reduce((acc, item) => acc + Number(item.rating || 5), 0) / reviews.length
+      ).toFixed(1);
+
+      document.getElementById('shopRatingValue').textContent = avg;
+      document.getElementById('reviewsAverageText').textContent = avg;
+
+      document.getElementById('reviewsListContainer').innerHTML = reviews.map(rev => {
+        const score = Number(rev.rating || 5).toFixed(2);
+        const starsCount = Math.max(1, Math.min(5, Math.round(Number(rev.rating || 5))));
+        const starsStr = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+
+        return `
+          <article class="card-surface p-4 sm:p-5 space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full bg-zinc-700/70 flex items-center justify-center text-zinc-200 font-bold text-sm shrink-0 overflow-hidden">
+                  ${rev.avatarUrl
+                    ? `<img src="${rev.avatarUrl}" alt="${rev.author}" class="w-full h-full object-cover" />`
+                    : (rev.author || 'C')[0].toUpperCase()}
+                </div>
+                <div>
+                  <div class="text-sm font-bold text-white">${rev.author || 'Cliente'}</div>
+                  <div class="flex items-center gap-1.5 text-xs mt-0.5">
+                    <span class="text-amber-400 tracking-tight">${starsStr}</span>
+                    <span class="text-zinc-400 font-semibold">(${score})</span>
+                  </div>
+                </div>
+              </div>
+              <span class="text-xs font-semibold text-zinc-400 shrink-0">${rev.date || ''}</span>
+            </div>
+            ${rev.comment ? `<p class="text-sm text-zinc-300 pt-1">${rev.comment}</p>` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function generateSlots(openTime, closeTime, step) {
+      const [oh, om] = (openTime || '09:00').split(':').map(Number);
+      const [ch, cm] = (closeTime || '20:00').split(':').map(Number);
+      const interval = Math.max(15, Number(step || 30));
+      let cur = oh * 60 + om;
+      const end = ch * 60 + cm;
+      const out = [];
+      while (cur < end) {
+        out.push(`${String(Math.floor(cur / 60)).padStart(2, '0')}:${String(cur % 60).padStart(2, '0')}`);
+        cur += interval;
+      }
+      return out;
+    }
+
+    function isSlotTaken(dateStr, timeStr, barberId) {
+      return (appState.appointments || []).some(a => {
+        if (!a || a.status === 'cancelado' || a.status === 'cancelled') return false;
+        return a.date === dateStr && a.time === timeStr && (!barberId || !a.barberId || a.barberId === barberId);
+      });
+    }
+
+    function renderSlots() {
+      const dateEl = document.getElementById('bookingDateInput');
+      if (!dateEl.value) dateEl.value = getTodayISO();
+      dateEl.min = getTodayISO();
+
+      const chosenDate = dateEl.value;
+      const s = appState.settings || {};
+      const [y, m, d] = chosenDate.split('-').map(Number);
+      const dayOfWeek = new Date(y, (m || 1) - 1, d || 1).getDay();
+      const openDays = Array.isArray(s.openDays) ? s.openDays : [1, 2, 3, 4, 5, 6];
+
+      const hint = document.getElementById('dateHintText');
+      const grid = document.getElementById('slotsGridContainer');
+
+      if (!openDays.includes(dayOfWeek)) {
+        selectedTimeSlot = '';
+        hint.textContent = 'Fechado nesse dia. Escolha outra data.';
+        grid.innerHTML = `<div class="col-span-3 text-xs text-zinc-400 py-3">Sem horários nesse dia.</div>`;
+        updateBookingPreview();
+        return;
+      }
+
+      hint.textContent = `Data: ${formatDateBR(chosenDate)}`;
+      const slots = generateSlots(s.openTime || '09:00', s.closeTime || '20:00', s.slotIntervalMinutes || 30);
+      const now = new Date();
+      const todayISO = getTodayISO();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+
+      grid.innerHTML = slots.map(time => {
+        const [sh, sm] = time.split(':').map(Number);
+        const pastToday = chosenDate === todayISO && (sh * 60 + sm) <= nowMins;
+        const taken = isSlotTaken(chosenDate, time, selectedBarberId);
+        const disabled = pastToday || taken;
+        if (disabled && selectedTimeSlot === time) selectedTimeSlot = '';
+        const selected = selectedTimeSlot === time && !disabled;
+
+        return `
+          <button
+            type="button"
+            ${disabled ? 'disabled' : ''}
+            onclick="selectTimeSlot('${time}')"
+            class="slot-btn ${selected ? 'selected' : ''} py-2 px-2 rounded-lg text-xs font-semibold border border-white/10 bg-[#121214] text-zinc-200 cursor-pointer"
+          >
+            ${time}
+          </button>
+        `;
+      }).join('');
+
+      updateBookingPreview();
+    }
+
+    function updateBookingPreview() {
+      const barber = getActiveBarbers().find(b => b.id === selectedBarberId);
+      const service = getActiveServices().find(sv => sv.id === selectedServiceId);
+      const dateVal = document.getElementById('bookingDateInput').value;
+
+      document.getElementById('chosenSlotBadge').textContent = selectedTimeSlot || '';
+      const line = document.getElementById('bookingPreviewLine');
+      const price = document.getElementById('bookingPreviewPrice');
+
+      if (barber && service && dateVal && selectedTimeSlot) {
+        line.textContent = `${service.name} com ${barber.name} • ${formatDateBR(dateVal)} às ${selectedTimeSlot}`;
+        price.textContent = formatBRL(service.price);
+      } else {
+        line.textContent = service ? `${service.name} • Escolha profissional, data e horário` : 'Selecione profissional, serviço, data e horário';
+        price.textContent = service ? formatBRL(service.price) : '';
+      }
+    }
+
+    function clearBookingFormAndSelection() {
+      selectedBarberId = '';
+      selectedServiceId = '';
+      selectedTimeSlot = '';
+      document.getElementById('bookingDateInput').value = getTodayISO();
+      document.getElementById('clientNameInput').value = '';
+      document.getElementById('clientPhoneInput').value = '';
+      document.getElementById('clientNoteInput').value = '';
+      renderBarbersSelector();
+      renderServicesShowcase();
+      renderSlots();
+    }
+
+    function openBookingFlow() {
+      document.getElementById('bookingReceiptCard').classList.add('hidden');
+      document.getElementById('lookupCard').classList.add('hidden');
+      const card = document.getElementById('bookingDrawerCard');
+      card.classList.remove('hidden');
+      renderBarbersSelector();
+      renderServicesShowcase();
+      renderSlots();
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeBookingFlow() {
+      document.getElementById('bookingDrawerCard').classList.add('hidden');
+    }
+
+    function pickServiceAndOpenBooking(serviceId) {
+      selectedServiceId = serviceId;
+      openBookingFlow();
+    }
+
+    function selectServiceInBooking(serviceId) {
+      selectedServiceId = serviceId;
+      renderServicesShowcase();
+      updateBookingPreview();
+    }
+
+    function selectBarberInBooking(barberId) {
+      selectedBarberId = barberId;
+      selectedTimeSlot = '';
+      renderBarbersSelector();
+      renderSlots();
+    }
+
+    function selectTimeSlot(time) {
+      selectedTimeSlot = time;
+      renderSlots();
+    }
+
+    function buildWhatsAppLink(apt) {
+      const raw = onlyDigits(appState.settings?.whatsapp || '');
+      const msg = [
+        `Olá! Fiz um agendamento:`,
+        `• Cliente: ${apt.clientName}`,
+        `• WhatsApp: ${apt.clientPhone}`,
+        `• Profissional: ${apt.barberName}`,
+        `• Serviço: ${apt.serviceName} (${formatBRL(apt.price)})`,
+        `• Data/Hora: ${formatDateBR(apt.date)} às ${apt.time}`,
+        apt.notes ? `• Obs: ${apt.notes}` : '',
+        `Digite *confirmar* ou *reagendar*.`
+      ].filter(Boolean).join('\n');
+
+      const enc = encodeURIComponent(msg);
+      if (!raw) return `https://wa.me/?text=${enc}`;
+      const intl = raw.startsWith('55') ? raw : `55${raw}`;
+      return `https://wa.me/${intl}?text=${enc}`;
+    }
+
+    async function confirmBookingToFirestore() {
+      const btn = document.getElementById('btnSubmitBooking');
+      const clientName = document.getElementById('clientNameInput').value.trim();
+      const clientPhone = document.getElementById('clientPhoneInput').value.trim();
+      const notes = document.getElementById('clientNoteInput').value.trim();
+      const date = document.getElementById('bookingDateInput').value;
+
+      const barber = getActiveBarbers().find(b => b.id === selectedBarberId);
+      const service = getActiveServices().find(sv => sv.id === selectedServiceId);
+
+      if (!clientName) {
+        showToast('Digite seu nome.', 'error');
+        document.getElementById('clientNameInput').focus();
+        return;
+      }
+      if (onlyDigits(clientPhone).length < 10) {
+        showToast('Digite um WhatsApp válido.', 'error');
+        document.getElementById('clientPhoneInput').focus();
+        return;
+      }
+      if (!barber || !service || !date || !selectedTimeSlot) {
+        showToast('Escolha profissional, serviço, data e horário.', 'error');
+        return;
+      }
+      if (isSlotTaken(date, selectedTimeSlot, barber.id)) {
+        showToast('Esse horário acabou de ser ocupado.', 'error');
+        renderSlots();
+        return;
+      }
+
+      btn.disabled = true;
+      const oldText = btn.textContent;
+      btn.textContent = 'Enviando...';
+
+      const newApt = {
+        id: `apt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        clientName,
+        clientPhone,
+        barberId: barber.id,
+        barberName: barber.name,
+        serviceId: service.id,
+        serviceName: service.name,
+        price: Number(service.price || 0),
+        duration: Number(service.duration || 30),
+        date,
+        time: selectedTimeSlot,
+        notes,
+        status: 'pendente',
+        source: 'cliente-web',
+        createdAt: new Date().toISOString()
+      };
+
+      appState = {
+        ...appState,
+        appointments: [...(appState.appointments || []), newApt]
+      };
+
+      const cleanState = sanitizeForFirestore(appState);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanState));
+      localStorage.setItem(LAST_CLIENT_PHONE_KEY, clientPhone);
+
+      try {
+        await setDoc(firestoreDocRef, {
+          state: cleanState,
+          atualizadoEm: serverTimestamp(),
+          ultimoEvento: `Novo agendamento: ${clientName} (${formatDateBR(date)} ${selectedTimeSlot})`
+        }, { merge: true });
+
+        if (broadcast) {
+          broadcast.postMessage({
+            type: 'state_updated',
+            message: `Novo agendamento: ${clientName} às ${selectedTimeSlot}`,
+            ts: Date.now()
+          });
+        }
+
+        document.getElementById('bookingReceiptBody').innerHTML = `
+          <div><span class="text-zinc-400">Cliente:</span> <strong>${newApt.clientName}</strong> (${newApt.clientPhone})</div>
+          <div><span class="text-zinc-400">Profissional:</span> <strong>${newApt.barberName}</strong></div>
+          <div><span class="text-zinc-400">Serviço:</span> <strong>${newApt.serviceName}</strong> — <strong class="text-amber-400">${formatBRL(newApt.price)}</strong></div>
+          <div><span class="text-zinc-400">Data e Hora:</span> <strong>${formatDateBR(newApt.date)} às ${newApt.time}</strong></div>
+          ${newApt.notes ? `<div><span class="text-zinc-400">Obs:</span> ${newApt.notes}</div>` : ''}
+        `;
+
+        document.getElementById('receiptWhatsAppBtn').href = buildWhatsAppLink(newApt);
+        document.getElementById('lookupPhoneField').value = clientPhone;
+
+        clearBookingFormAndSelection();
+        document.getElementById('bookingDrawerCard').classList.add('hidden');
+        document.getElementById('bookingReceiptCard').classList.remove('hidden');
+
+        showToast('Agendamento confirmado e formulário limpo!');
+      } catch (err) {
+        console.error('Erro ao salvar no Firestore:', err);
+        showToast('Erro ao enviar agendamento.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    }
+
+    function newBookingReset() {
+      clearBookingFormAndSelection();
+      document.getElementById('bookingReceiptCard').classList.add('hidden');
+      openBookingFlow();
+    }
+
+    function toggleDrawerMenu(force) {
+      const nav = document.getElementById('quickMenuDrawer');
+      const open = typeof force === 'boolean' ? force : nav.classList.contains('hidden');
+      nav.classList.toggle('hidden', !open);
+    }
+
+    function openLookupView() {
+      document.getElementById('bookingDrawerCard').classList.add('hidden');
+      document.getElementById('bookingReceiptCard').classList.add('hidden');
+      const card = document.getElementById('lookupCard');
+      card.classList.remove('hidden');
+
+      const phoneField = document.getElementById('lookupPhoneField');
+      if (!phoneField.value.trim()) {
+        const savedPhone = localStorage.getItem(LAST_CLIENT_PHONE_KEY) || '';
+        if (savedPhone) phoneField.value = formatPhoneMask(savedPhone);
+      }
+      if (onlyDigits(phoneField.value).length >= 8) {
+        searchMyAppointments();
+      } else {
+        phoneField.focus();
+      }
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeLookupView() {
+      document.getElementById('lookupCard').classList.add('hidden');
+    }
+
+    function searchMyAppointments() {
+      const q = onlyDigits(document.getElementById('lookupPhoneField').value);
+      const out = document.getElementById('lookupResultsList');
+      if (q.length < 8) {
+        out.innerHTML = `<div class="text-xs text-amber-300 bg-[#121214] border border-white/10 rounded-xl p-3">Digite seu WhatsApp com DDD para ver seus agendamentos.</div>`;
+        return;
+      }
+
+      const found = (appState.appointments || []).filter(a => {
+        if (!a || a.status === 'cancelado' || a.status === 'cancelled') return false;
+        const d = onlyDigits(a?.clientPhone || '');
+        return d && (d.endsWith(q) || q.endsWith(d));
+      });
+
+      if (!found.length) {
+        out.innerHTML = `<div class="text-xs text-zinc-400 bg-[#121214] border border-white/10 rounded-xl p-3">Nenhum agendamento ativo encontrado para este WhatsApp.</div>`;
+        return;
+      }
+
+      out.innerHTML = found.slice().reverse().map(a => `
+        <div class="bg-[#121214] border border-white/10 rounded-xl p-3.5 space-y-2.5 text-xs">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-white">${a.serviceName} • ${a.barberName}</div>
+              <div class="text-zinc-400 mt-0.5">${formatDateBR(a.date)} às ${a.time} — ${a.clientName}</div>
+              <div class="text-amber-400 font-bold mt-0.5">${formatBRL(a.price)}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-md font-bold uppercase text-[10px] shrink-0 bg-amber-400/15 text-amber-300 border border-amber-400/30">${a.status || 'pendente'}</span>
+          </div>
+          <button
+            type="button"
+            id="btn-cancel-${a.id}"
+            onclick="cancelClientAppointment('${a.id}')"
+            class="w-full py-2 px-3 rounded-lg text-xs font-bold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/35 transition cursor-pointer"
+          >
+            Cancelar agendamento
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function cancelClientAppointment(appointmentId) {
+      const target = (appState.appointments || []).find(a => a && a.id === appointmentId);
+      if (!target) return;
+
+      const cancelBtn = document.getElementById(`btn-cancel-${appointmentId}`);
+      if (cancelBtn) {
+        cancelBtn.disabled = true;
+        cancelBtn.textContent = 'Excluindo...';
+      }
+
+      const remainingAppointments = (appState.appointments || []).filter(a => a && a.id !== appointmentId);
+
+      appState = {
+        ...appState,
+        appointments: remainingAppointments
+      };
+
+      const cleanState = sanitizeForFirestore(appState);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanState));
+
+      try {
+        await setDoc(firestoreDocRef, {
+          state: cleanState,
+          atualizadoEm: serverTimestamp(),
+          ultimoEvento: `Agendamento excluído pelo cliente: ${target.clientName} (${formatDateBR(target.date)} ${target.time})`
+        }, { merge: true });
+
+        if (broadcast) {
+          broadcast.postMessage({
+            type: 'state_updated',
+            message: `Agendamento removido: ${target.clientName} (${target.time})`,
+            ts: Date.now()
+          });
+        }
+
+        renderSlots();
+        searchMyAppointments();
+        showToast('Agendamento excluído do sistema na hora!');
+      } catch (err) {
+        console.error('Erro ao excluir agendamento do Firestore:', err);
+        showToast('Erro ao excluir agendamento.', 'error');
+        if (cancelBtn) {
+          cancelBtn.disabled = false;
+          cancelBtn.textContent = 'Cancelar agendamento';
+        }
+      }
+    }
+
+    function applyRemoteState(remote, rootDoc = null) {
+      const stateObj = (remote && typeof remote === 'object') ? remote : {};
+      const resolvedSettings = resolveShopSettings(rootDoc, stateObj);
+
+      const resolvedBarbers = pickFirst(
+        stateObj.barbers,
+        stateObj.profissionais,
+        stateObj.funcionarios,
+        rootDoc && rootDoc.barbers,
+        DEFAULT_STATE.barbers
+      );
+
+      const resolvedServices = pickFirst(
+        stateObj.services,
+        stateObj.servicos,
+        rootDoc && rootDoc.services,
+        DEFAULT_STATE.services
+      );
+
+      const resolvedReviews = pickFirst(
+        stateObj.reviews,
+        stateObj.avaliacoes,
+        rootDoc && rootDoc.reviews,
+        DEFAULT_STATE.reviews
+      );
+
+      const resolvedAppointments = Array.isArray(stateObj.appointments)
+        ? stateObj.appointments
+        : (Array.isArray(stateObj.agendamentos) ? stateObj.agendamentos : []);
+
+      appState = {
+        ...DEFAULT_STATE,
+        ...stateObj,
+        settings: resolvedSettings,
+        barbers: resolvedBarbers,
+        services: resolvedServices,
+        reviews: resolvedReviews,
+        appointments: resolvedAppointments
+      };
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      renderAll();
+    }
+
+    function renderAll() {
+      renderHeaderAndStorefront();
+      renderServicesShowcase();
+      renderBarbersSelector();
+      renderWeeklyHours();
+      renderReviews();
+      if (!document.getElementById('bookingDrawerCard').classList.contains('hidden')) {
+        renderSlots();
+      }
+      if (!document.getElementById('lookupCard').classList.contains('hidden') && onlyDigits(document.getElementById('lookupPhoneField').value).length >= 8) {
+        searchMyAppointments();
+      }
+    }
+
+    Object.assign(window, {
+      toggleDrawerMenu,
+      openBookingFlow,
+      closeBookingFlow,
+      toggleFavoriteShop,
+      pickServiceAndOpenBooking,
+      selectServiceInBooking,
+      selectBarberInBooking,
+      selectTimeSlot,
+      confirmBookingToFirestore,
+      newBookingReset,
+      openLookupView,
+      closeLookupView,
+      searchMyAppointments,
+      cancelClientAppointment
+    });
+
+    document.getElementById('bookingDateInput').addEventListener('change', () => {
+      selectedTimeSlot = '';
+      renderSlots();
+    });
+
+    document.getElementById('clientPhoneInput').addEventListener('input', (e) => {
+      e.target.value = formatPhoneMask(e.target.value);
+    });
+
+    document.getElementById('lookupPhoneField').addEventListener('input', (e) => {
+      e.target.value = formatPhoneMask(e.target.value);
+    });
+
+    if (broadcast) {
+      broadcast.onmessage = (e) => {
+        if (e.data && e.data.type === 'state_updated') {
+          const cached = localStorage.getItem(STORAGE_KEY);
+          if (cached) {
+            try {
+              const parsed = JSON.parse(cached);
+              applyRemoteState(parsed, parsed);
+            } catch (_) {}
+          }
+        }
+      };
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('bookingDateInput').value = getTodayISO();
+
+      const localRaw = localStorage.getItem(STORAGE_KEY);
+      if (localRaw) {
+        try {
+          const parsedLocal = JSON.parse(localRaw);
+          applyRemoteState(parsedLocal, parsedLocal);
+        } catch (_) {}
+      } else {
+        renderAll();
+      }
+
+      try {
+        const snap = await getDoc(firestoreDocRef);
+        if (snap.exists()) {
+          const rawData = snap.data();
+          applyRemoteState(rawData?.state || rawData, rawData);
+        }
+      } catch (err) {
+        console.error('Erro ao carregar dados iniciais do Firestore:', err);
+      }
+
+      onSnapshot(firestoreDocRef, (snapshot) => {
+        if (!snapshot.exists()) return;
+        const data = snapshot.data();
+        const payload = data?.state || data;
+        if (!payload) return;
+
+        const remoteStr = JSON.stringify(payload);
+        const localStr = localStorage.getItem(STORAGE_KEY);
+        if (remoteStr === localStr) return;
+
+        applyRemoteState(payload, data);
+      });
+    });
+  </script>
+</body>
+</html>
