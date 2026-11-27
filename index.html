@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#121214" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BARBER PRO" />
+  <link id="dynamicAppleIcon" rel="apple-touch-icon" href="" />
+  <link id="dynamicManifestLink" rel="manifest" href="" />
   <title>Agendamento Online</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -130,19 +136,30 @@
   <!-- Barra Superior -->
   <header class="topbar-bar sticky top-0 z-30 px-4 py-3.5">
     <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
-      <a href="#top" class="flex items-center gap-2 text-white font-extrabold tracking-tight text-lg italic">
-        <span id="headerBrandText">BARBER PRO</span>
+      <a href="#top" class="flex items-center gap-2.5 text-white font-extrabold tracking-tight text-lg italic min-w-0">
+        <img id="headerLogoImg" src="" alt="" class="hidden w-7 h-7 rounded-lg object-cover border border-white/10 shrink-0" />
+        <span id="headerBrandText" class="truncate">BARBER PRO</span>
       </a>
-      <button
-        type="button"
-        onclick="toggleDrawerMenu()"
-        aria-label="Menu"
-        class="w-9 h-9 rounded-lg flex flex-col items-center justify-center gap-1.5 hover:bg-white/5 cursor-pointer"
-      >
-        <span class="w-5 h-0.5 bg-amber-400 rounded-full"></span>
-        <span class="w-5 h-0.5 bg-amber-400 rounded-full"></span>
-        <span class="w-5 h-0.5 bg-amber-400 rounded-full"></span>
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          id="btnInstallAppTop"
+          onclick="triggerInstallApp()"
+          class="text-[11px] font-extrabold px-3 py-1.5 rounded-lg bg-amber-400 text-[#141416] hover:brightness-105 cursor-pointer"
+        >
+          Baixar App
+        </button>
+        <button
+          type="button"
+          onclick="toggleDrawerMenu()"
+          aria-label="Menu"
+          class="w-9 h-9 rounded-lg flex flex-col items-center justify-center gap-1.5 hover:bg-white/5 cursor-pointer"
+        >
+          <span class="w-5 h-0.5 bg-amber-400 rounded-full"></span>
+          <span class="w-5 h-0.5 bg-amber-400 rounded-full"></span>
+          <span class="w-5 h-0.5 bg-amber-400 rounded-full"></span>
+        </button>
+      </div>
     </div>
 
     <!-- Menu Suspenso Rápido -->
@@ -202,6 +219,16 @@
 
       <button
         type="button"
+        id="btnInstallAppMain"
+        onclick="triggerInstallApp()"
+        class="w-full py-3 px-4 rounded-xl text-sm btn-secondary-dark flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <span class="text-amber-400">⬇</span>
+        <span>Instalar aplicativo</span>
+      </button>
+
+      <button
+        type="button"
         id="btnFavoriteShop"
         onclick="toggleFavoriteShop()"
         class="w-full py-3 px-4 rounded-xl text-sm btn-secondary-dark flex items-center justify-center gap-2 cursor-pointer"
@@ -209,6 +236,17 @@
         <span id="favoriteHeartIcon" class="text-zinc-400">♥</span>
         <span id="favoriteLabelText">Favoritar</span>
       </button>
+    </section>
+
+    <!-- Dica de Instalação Manual (iOS / Navegadores) -->
+    <section id="installGuideCard" class="hidden card-surface p-4 space-y-2.5 fade-in">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-white">Como instalar na tela inicial</h2>
+        <button type="button" onclick="closeInstallGuide()" class="text-xs font-bold text-zinc-400 hover:text-white cursor-pointer">Fechar</button>
+      </div>
+      <p id="installGuideText" class="text-xs text-zinc-300 leading-relaxed">
+        No iPhone (Safari): toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima) e depois em <strong>Adicionar à Tela de Início</strong>. No Android (Chrome): toque nos <strong>3 pontinhos</strong> e em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.
+      </p>
     </section>
 
     <!-- Fluxo de Agendamento -->
@@ -507,6 +545,114 @@
     let selectedBarberId = '';
     let selectedServiceId = '';
     let selectedTimeSlot = '';
+    let deferredInstallPrompt = null;
+    let activeManifestUrl = '';
+
+    function buildFallbackSvgIcon(shopName) {
+      const initials = (shopName || 'BP')
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(p => p[0].toUpperCase())
+        .join('') || 'BP';
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="112" fill="#161619"/>
+        <rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#FACC15" stroke-width="8" stroke-opacity="0.45"/>
+        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#FACC15" font-family="Arial, sans-serif" font-weight="800" font-size="168">${initials}</text>
+      </svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function updateDynamicPwaManifest() {
+      const s = appState.settings || {};
+      const shopName = s.shopName || 'BARBER PRO';
+      const iconSrc = s.logoDataUrl || buildFallbackSvgIcon(shopName);
+
+      document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', shopName);
+      const appleIcon = document.getElementById('dynamicAppleIcon');
+      if (appleIcon) appleIcon.setAttribute('href', iconSrc);
+
+      const mimeType = iconSrc.startsWith('data:image/svg+xml')
+        ? 'image/svg+xml'
+        : (iconSrc.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || 'image/png');
+
+      const manifestObj = {
+        name: shopName,
+        short_name: shopName.slice(0, 14),
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        background_color: '#121214',
+        theme_color: '#121214',
+        icons: [
+          {
+            src: iconSrc,
+            sizes: '192x192',
+            type: mimeType,
+            purpose: 'any'
+          },
+          {
+            src: iconSrc,
+            sizes: '512x512',
+            type: mimeType,
+            purpose: 'any maskable'
+          }
+        ]
+      };
+
+      const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      if (activeManifestUrl) {
+        URL.revokeObjectURL(activeManifestUrl);
+      }
+      activeManifestUrl = URL.createObjectURL(blob);
+      const manifestLink = document.getElementById('dynamicManifestLink');
+      if (manifestLink) manifestLink.setAttribute('href', activeManifestUrl);
+    }
+
+    function registerLightweightServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+
+      const swCode = `
+        self.addEventListener('install', () => self.skipWaiting());
+        self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+        self.addEventListener('fetch', (event) => {
+          if (event.request.method !== 'GET') return;
+          event.respondWith(
+            fetch(event.request).catch(() => caches.match(event.request))
+          );
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice?.outcome === 'accepted') {
+          showToast('Instalando aplicativo...');
+        }
+        return;
+      }
+
+      const card = document.getElementById('installGuideCard');
+      card.classList.remove('hidden');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeInstallGuide() {
+      document.getElementById('installGuideCard').classList.add('hidden');
+    }
 
     function sanitizeForFirestore(obj) {
       return JSON.parse(JSON.stringify(obj));
@@ -681,13 +827,21 @@
         : `<span class="w-2 h-2 rounded-sm bg-zinc-500 inline-block"></span> Fechado no momento`;
 
       const logoBox = document.getElementById('shopLogoBox');
+      const headerLogoImg = document.getElementById('headerLogoImg');
+
       if (s.logoDataUrl) {
         logoBox.innerHTML = `<img src="${s.logoDataUrl}" alt="${shopName}" class="w-full h-full object-cover" />`;
+        headerLogoImg.src = s.logoDataUrl;
+        headerLogoImg.alt = shopName;
+        headerLogoImg.classList.remove('hidden');
       } else {
         const initials = shopName.split(' ').filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || 'BP';
         logoBox.textContent = initials;
+        headerLogoImg.src = '';
+        headerLogoImg.classList.add('hidden');
       }
 
+      updateDynamicPwaManifest();
       renderFavoriteState();
     }
 
@@ -954,6 +1108,7 @@
     function openBookingFlow() {
       document.getElementById('bookingReceiptCard').classList.add('hidden');
       document.getElementById('lookupCard').classList.add('hidden');
+      document.getElementById('installGuideCard').classList.add('hidden');
       const card = document.getElementById('bookingDrawerCard');
       card.classList.remove('hidden');
       renderBarbersSelector();
@@ -1134,6 +1289,7 @@
     function openLookupView() {
       document.getElementById('bookingDrawerCard').classList.add('hidden');
       document.getElementById('bookingReceiptCard').classList.add('hidden');
+      document.getElementById('installGuideCard').classList.add('hidden');
       const card = document.getElementById('lookupCard');
       card.classList.remove('hidden');
 
@@ -1311,7 +1467,9 @@
       openLookupView,
       closeLookupView,
       searchMyAppointments,
-      cancelClientAppointment
+      cancelClientAppointment,
+      triggerInstallApp,
+      closeInstallGuide
     });
 
     document.getElementById('bookingDateInput').addEventListener('change', () => {
@@ -1342,6 +1500,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
+      registerLightweightServiceWorker();
+      updateDynamicPwaManifest();
       document.getElementById('bookingDateInput').value = getTodayISO();
 
       const localRaw = localStorage.getItem(STORAGE_KEY);
