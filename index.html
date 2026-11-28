@@ -10,7 +10,7 @@
   <link id="dynamicAppleIcon" rel="apple-touch-icon" href="" />
   <link id="dynamicManifestLink" rel="manifest" href="" />
   <title>Agendamento Online</title>
-  <link rel="manifest" href="manifest.json" />
+  <link id="dynamicManifestLink" rel="manifest" href="./manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -839,27 +839,9 @@
       if (!('serviceWorker' in navigator)) return;
       if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
 
-      const swCode = `
-        self.addEventListener('install', (event) => {
-          self.skipWaiting();
-        });
-        self.addEventListener('activate', (event) => {
-          event.waitUntil(self.clients.claim());
-        });
-        self.addEventListener('fetch', (event) => {
-          if (event.request.method !== 'GET') return;
-          event.respondWith(
-            fetch(event.request).catch(() => caches.match(event.request))
-          );
-        });
-      `;
-
-      const swBlob = new Blob([swCode], { type: 'application/javascript' });
-      if (activeServiceWorkerUrl) {
-        URL.revokeObjectURL(activeServiceWorkerUrl);
-      }
-      activeServiceWorkerUrl = URL.createObjectURL(swBlob);
-      navigator.serviceWorker.register(activeServiceWorkerUrl).catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+        console.warn('Falha ao registrar ./sw.js:', err);
+      });
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {

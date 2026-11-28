@@ -1,9 +1,11 @@
 {
-  "name": "BARBER PRO",
-  "short_name": "BARBER PRO",
+  "name": "BARBEARIA ORIGINAL",
+  "short_name": "BARBEARIA ORIG",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
   "orientation": "portrait",
   "background_color": "#121214",
   "theme_color": "#121214",
